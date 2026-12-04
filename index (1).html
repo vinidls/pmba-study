@@ -1,0 +1,224 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#171717"><title>PMBA STUDY</title>
+<style>
+:root{--bg:#F3F4F6;--card:#fff;--tx:#171717;--mu:#6b7280;--rd:#DC2626;--dk:#B91C1C;--gr:#16A34A;--bd:#e5e7eb}
+@media(prefers-color-scheme:dark){:root{--bg:#171717;--card:#262626;--tx:#f5f5f5;--mu:#a3a3a3;--bd:#404040;color-scheme:dark}}
+body{margin:0;font:15px system-ui,sans-serif;background:var(--bg);color:var(--tx)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;overflow-x:auto;background:#171717;z-index:5;padding-bottom:env(safe-area-inset-bottom,0px)}
+nav b{display:none}nav button{flex:1 0 auto;white-space:nowrap;background:none;border:0;border-top:3px solid transparent;color:#d4d4d4;padding:10px 11px;font-size:12px;cursor:pointer}nav button.on{color:#fff;border-top-color:var(--rd)}
+main{padding:14px 14px 90px;max-width:900px;margin:auto;padding-top:calc(14px + env(safe-area-inset-top,0px))}
+@media(min-width:800px){body.app{padding-left:190px}nav{top:0;right:auto;width:190px;flex-direction:column;padding-top:16px;overflow:visible}nav b{display:block;color:#fff;font-size:18px;padding:8px 16px 16px}nav button{text-align:left;padding:12px 16px;border-top:0;border-left:3px solid transparent;font-size:14px}nav button.on{border-left-color:var(--rd)}main{padding-bottom:30px}}
+h2{margin:6px 0 12px}.c{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:12px}.g .c{margin:0}
+.k{font-size:24px;font-weight:700;color:var(--rd)}small,.mu{color:var(--mu);font-size:12px}
+.bar{height:8px;background:var(--bd);border-radius:6px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--rd)}.ok i{background:var(--gr)}
+.b,.b2{border:0;border-radius:10px;padding:12px 16px;font-size:15px;cursor:pointer}.b{background:var(--rd);color:#fff}.b2{background:var(--bd);color:var(--tx);padding:7px 11px;font-size:13px}button:disabled{opacity:.5}
+input,select,textarea{width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx);font:inherit;margin:4px 0 10px}input[type=checkbox]{width:auto}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--bd)}.row select{width:auto;margin:0}
+#clk{font-size:48px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;margin:10px 0}
+details summary{cursor:pointer;font-weight:600}.hd{color:var(--dk);font-size:12px;letter-spacing:.08em;margin:16px 0 6px}.er{color:var(--rd)}
+.okm{color:var(--gr)}.auth{max-width:380px;margin:8vh auto}a{color:var(--rd);cursor:pointer}
+</style></head><body>
+<div id="root"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+const sb=supabase.createClient('https://bvolacbafydxgcstslpb.supabase.co','sb_publishable_isebyvlrKW3g3Wlx49RXLw_i_d-UIkc');
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const bahia=d=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Bahia'}).format(new Date(d));
+const addDays=(k,n)=>{const d=new Date(k+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+const weekStart=k=>addDays(k,-((new Date(k+'T12:00:00Z').getUTCDay()+6)%7));
+const dm=d=>d.split('-').reverse().slice(0,2).join('/'),f1=n=>(Math.round(n*10)/10).toString().replace('.',',');
+const pct=(a,b)=>b?Math.round(a/b*100):0,sum=(l,k)=>l.reduce((a,x)=>a+(x[k]||0),0);
+const fmt=s=>{s=Math.max(0,Math.floor(s));return[s/3600|0,s%3600/60|0,s%60].map(x=>String(x).padStart(2,'0')).join(':')};
+const M={auth:'',app:'',q:'',f:'',p:'',n:''},SNAP=['fq','fa','fe','fo','pst','pdu','nti','nbd'];
+let user=null,mode='login',tab='home',D=null,busy=false,cs=0,ct=0,fin=false,booted=null,pw=null,pe=null,ps=0,pt=0,pdy=1,lastTab=null,ne=null,ns=0,nt=0,nk='nota',nf='',nfav=false,nord='upd',nq='';
+const SL={painel:'home',edital:'edital',cronometro:'timer',questoes:'quest',revisoes:'rev',plano:'plan',notas:'notes'},RS=Object.fromEntries(Object.entries(SL).map(([a,b])=>[b,a]));
+const authHash=()=>/access_token|type=|error=/.test(location.hash);
+function applyRoute(){if(authHash())return;const m=location.hash.match(/^#\/([a-z]+)/);if(m&&SL[m[1]])tab=SL[m[1]];else{tab='home';history.replaceState(null,'','#/painel')}}
+const showErr=(id,t)=>{const x=$('#'+id);if(x){x.textContent=t;x.className=t?'er':''}};
+const msgHtml=(id,t)=>`<p id="${id}" class="${t.startsWith('ok:')?'okm':t?'er':''}">${esc(t.replace(/^ok:/,''))}</p>`;
+function resetState(){M.auth=M.app=M.q=M.f=M.p=M.n='';ne=null;ns=nt=0;nk='nota';nf='';nfav=false;nord='upd';nq='';pw=null;pe=null;ps=pt=0;pdy=1;lastTab=null;mode='login';cs=ct=0;fin=false;tab='home';busy=false;D=null;booted=null;history.replaceState(null,'',location.pathname+location.search)}
+function parseCount(id,label){const raw=($('#'+id)?.value??'').trim();if(raw==='')throw Error('Informe '+label+'.');if(raw[0]=='-')throw Error(label[0].toUpperCase()+label.slice(1)+' não pode ser negativo.');if(!/^\d+$/.test(raw))throw Error(label[0].toUpperCase()+label.slice(1)+': use apenas números inteiros.');return+raw}
+function checkQ(needTotal){const q=parseCount('fq','o total de questões'),a=parseCount('fa','a quantidade de acertos'),e=parseCount('fe','a quantidade de erros');if(needTotal&&q<1)throw Error('O total de questões deve ser maior que zero.');if(a+e!==q)throw Error('Acertos ('+a+') + erros ('+e+') = '+(a+e)+', mas o total informado é '+q+'.');return{q,a,e}}
+
+async function load(){
+ const R=await Promise.all([
+  sb.from('subjects').select('id,category,name,position,topics(id,position,name)').order('position').order('position',{referencedTable:'topics'}),
+  sb.from('topic_progress').select('topic_id,status'),
+  sb.from('study_sessions').select('*').order('started_at',{ascending:false}).limit(1000),
+  sb.from('question_records').select('*').limit(5000),
+  sb.from('revisions').select('*').order('due_on'),
+  sb.from('goals').select('*'),
+  sb.from('profiles').select('full_name').maybeSingle(),
+  sb.from('study_plans').select('*'),
+  sb.from('notes').select('*').order('updated_at',{ascending:false})]);
+ const e=R.find(x=>x.error);if(e)throw e.error;
+ D={subj:R[0].data,prog:Object.fromEntries(R[1].data.map(p=>[p.topic_id,p.status])),sess:R[2].data,q:R[3].data,rev:R[4].data,goals:Object.fromEntries(R[5].data.map(g=>[g.period,g])),name:R[6].data?.full_name||'',plan:R[7].data,notes:R[8].data,T:{}};
+ D.subj.forEach(s=>s.topics.forEach(t=>D.T[t.id]={name:t.name,sid:s.id,sname:s.name}));
+}
+const done=()=>D.sess.filter(s=>s.status=='finished'),sday=s=>bahia(s.started_at),active=()=>D.sess.find(s=>s.status!='finished');
+const hrs=l=>sum(l,'duration_seconds')/3600;
+function per(a,b){const s=done().filter(x=>sday(x)>=a&&sday(x)<=b),q=D.q.filter(x=>x.answered_on>=a&&x.answered_on<=b);return{h:hrs(s),q:sum(q,'total'),a:sum(q,'correct')}}
+function sub(id){const q=D.q.filter(x=>D.T[x.topic_id]?.sid==id),n=sum(q,'total'),s=D.subj.find(x=>x.id==id);return{n,pc:n?pct(sum(q,'correct'),n):null,h:hrs(done().filter(x=>D.T[x.topic_id]?.sid==id)),dn:s.topics.filter(t=>D.prog[t.id]=='Concluído').length,tot:s.topics.length}}
+function streak(){let k=bahia(Date.now()),n=0;const days=new Set(done().map(sday));if(!days.has(k))k=addDays(k,-1);while(days.has(k)){n++;k=addDays(k,-1)}return n}
+const bar=(v,m)=>`<div class="bar ${v>=m?'ok':''}"><i style="width:${m?Math.min(100,v/m*100):0}%"></i></div>`;
+const tn=id=>D.T[id]?D.T[id].sname+' — '+D.T[id].name:'';
+const short=t=>t.length>70?t.slice(0,70)+'…':t;
+const sel=()=>{const s=D.subj[cs];return`<label class=mu>Matéria</label><select onchange="cs=+this.value;ct=0;render()">${D.subj.map((x,i)=>`<option value="${i}"${i==cs?' selected':''}>${esc(x.name)}</option>`).join('')}</select><label class=mu>Assunto</label><select onchange="ct=+this.value">${s.topics.map((t,i)=>`<option value="${i}"${i==ct?' selected':''}>${esc(short(t.name))}</option>`).join('')}</select>`};
+const curTopic=()=>D.subj[cs].topics[ct].id;
+
+async function act(fn,key='app'){if(busy)return;busy=true;M[key]='';document.querySelectorAll('button').forEach(b=>b.disabled=true);let bad=false;try{await fn();await load()}catch(e){M[key]=e.message||String(e);bad=true}busy=false;render(!bad)}
+
+/* ---------- auth ---------- */
+async function doAuth(){
+ const email=$('#em').value.trim(),pw=$('#pw').value;M.auth='';
+ try{
+  if(mode=='login'){const{error}=await sb.auth.signInWithPassword({email,password:pw});if(error)throw error}
+  else if(mode=='signup'){
+   const nm=$('#nm').value.trim();if(!nm)throw Error('Informe o nome completo.');if(pw!=$('#pw2').value)throw Error('As senhas não conferem.');if(pw.length<6)throw Error('A senha precisa ter ao menos 6 caracteres.');if(!$('#tm').checked)throw Error('Aceite os termos de uso e a política de privacidade.');
+   const{data,error}=await sb.auth.signUp({email,password:pw,options:{data:{full_name:nm},emailRedirectTo:location.origin}});if(error)throw error;
+   if(!data.session){M.auth='ok:Conta criada. Confirme seu e-mail pelo link enviado e depois entre.';mode='login'}
+  }else if(mode=='forgot'){const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin});if(error)throw error;M.auth='ok:Enviamos o link de recuperação para o seu e-mail.';mode='login'}
+  else if(mode=='recover'){if(pw.length<6)throw Error('A senha precisa ter ao menos 6 caracteres.');const{error}=await sb.auth.updateUser({password:pw});if(error)throw error;mode='login';M.auth='ok:Senha alterada.';boot(true)}
+ }catch(e){M.auth=e.message}
+ render()
+}
+const setMode=m=>{mode=m;M.auth='';render()};
+async function logout(){await sb.auth.signOut()}
+sb.auth.onAuthStateChange((ev,ses)=>{
+ if(ev=='PASSWORD_RECOVERY')mode='recover';
+ const nu=ses?.user||null;
+ if(!nu){user=null;resetState();setTimeout(render,0);return}
+ if(user&&user.id!=nu.id)resetState();
+ user=nu;setTimeout(()=>boot(false),0)});
+async function boot(force){
+ if(!user){D=null;booted=null;render();return}
+ if(booted==user.id&&D&&!force)return;
+ booted=user.id;M.auth='';M.app='';applyRoute();render();
+ try{await load()}catch(e){M.app=e.message}
+ render()}
+
+/* ---------- views ---------- */
+function authView(){
+ const t={login:'Entrar',signup:'Criar conta',forgot:'Recuperar senha',recover:'Nova senha'}[mode];
+ const m=msgHtml('am',M.auth);
+ return`<div class="auth"><div class=c><h2 style="color:var(--rd)">PMBA STUDY</h2><b>${t}</b><p></p>
+ ${mode=='signup'?'<input id=nm placeholder="Nome completo" autocomplete=name>':''}
+ ${mode!='recover'?'<input id=em type=email placeholder="E-mail" autocomplete=email>':''}
+ ${mode!='forgot'?`<input id=pw type=password placeholder="${mode=='recover'?'Nova senha':'Senha'}" autocomplete="${mode=='login'?'current-password':'new-password'}">`:''}
+ ${mode=='signup'?'<input id=pw2 type=password placeholder="Confirmar senha" autocomplete=new-password><label><input id=tm type=checkbox> Aceito os termos de uso e a política de privacidade</label><p></p>':''}
+ ${m}<button class=b style="width:100%" onclick="doAuth()">${t}</button>
+ <p>${mode=='login'?'<a onclick="setMode(\'signup\')">Criar conta</a> · <a onclick="setMode(\'forgot\')">Esqueci a senha</a>':'<a onclick="setMode(\'login\')">Voltar ao login</a>'}</p></div></div>`}
+function home(){
+ const td=bahia(Date.now()),d=per(td,td),w=per(weekStart(td),td),mo=per(td.slice(0,8)+'01',td),g=D.goals,gd=g.daily||{target_hours:2,target_questions:20};
+ const days=[...Array(7)].map((_,i)=>{const k=addDays(td,i-6);return[k,per(k,k).h]});
+ const mx=Math.max(gd.target_hours,...days.map(x=>x[1]),.1),gy=80-gd.target_hours/mx*70;
+ const chart=`<svg viewBox="0 0 290 105" width="100%">${days.map((x,i)=>{const h=x[1]/mx*70;return`<rect x="${i*40+8}" y="${80-h}" width="28" height="${h}" rx="4" fill="#DC2626"/><text x="${i*40+22}" y="96" font-size="9" text-anchor="middle" fill="#9ca3af">${dm(x[0])}</text>`}).join('')}<line x1="0" x2="290" y1="${gy}" y2="${gy}" stroke="#16A34A" stroke-dasharray="4"/></svg>`;
+ const Q=sum(D.q,'total'),dn=Object.values(D.prog).filter(v=>v=='Concluído').length,tot=D.subj.reduce((a,s)=>a+s.topics.length,0);
+ const att=D.subj.map(s=>[s,sub(s.id)]).filter(([s,x])=>x.n>=5&&x.pc<70);
+ const nx=D.rev.filter(r=>!r.done_at).slice(0,3);
+ const wk=(x,p)=>g[p]?`<small>meta: ${f1(g[p].target_hours)}h · ${g[p].target_questions}q</small>${bar(x.h,g[p].target_hours)}`:'';
+ return`<h2>Painel</h2><p class=mu>Olá, ${esc(D.name||user.email)}</p><div class=g><div class=c><div class=k>${f1(hrs(done()))}h</div><small>Horas estudadas</small></div><div class=c><div class=k>${Q}</div><small>Questões</small></div><div class=c><div class=k>${pct(sum(D.q,'correct'),Q)}%</div><small>Acertos</small></div><div class=c><div class=k>${dn}/${tot}</div><small>Assuntos concluídos</small></div><div class=c><div class=k>${streak()}</div><small>Dias seguidos</small></div></div>
+<div class=c><b>Metas de hoje</b><p>Horas: ${f1(d.h)} / <input type=number step=.5 min=.5 style="width:70px;display:inline;margin:0" value="${gd.target_hours}" onchange="setGoal('daily',this.value,null)"> ${d.h>=gd.target_hours?'✅ atingida':'pendente'}</p>${bar(d.h,gd.target_hours)}<p>Questões: ${d.q} / <input type=number min=1 style="width:70px;display:inline;margin:0" value="${gd.target_questions}" onchange="setGoal('daily',null,this.value)"> ${d.q>=gd.target_questions?'✅ atingida':'pendente'}</p>${bar(d.q,gd.target_questions)}<p>Acertos hoje: ${pct(d.a,d.q)}%</p><button class=b onclick="go('timer')">Iniciar estudo</button></div>
+${planCard()}${notesCard()}<div class=g><div class=c><b>Semana</b><div class=k>${f1(w.h)}h</div><small>${w.q} questões · ${pct(w.a,w.q)}% acertos</small>${wk(w,'weekly')}</div><div class=c><b>Mês</b><div class=k>${f1(mo.h)}h</div><small>${mo.q} questões · ${pct(mo.a,mo.q)}% acertos</small>${wk(mo,'monthly')}</div></div>
+<div class=c><b>Horas nos últimos 7 dias</b>${chart}<small>Linha verde = meta diária</small></div>
+<div class=c><b>Desempenho por matéria</b>${D.subj.map(s=>{const x=sub(s.id);return`<div style="margin-top:8px"><small>${esc(s.name)} — ${x.pc===null?'sem questões':x.pc+'% ('+x.n+')'} · ${x.dn}/${x.tot} assuntos</small><div class="bar ${x.pc>=70?'ok':''}"><i style="width:${x.pc||0}%"></i></div></div>`}).join('')}</div>
+<div class=c><b>Precisam de atenção</b>${att.length?att.map(([s,x])=>`<div class=row><span>${esc(s.name)}</span><b>${x.pc}%</b></div>`).join(''):'<p class=mu>Nenhuma matéria abaixo de 70% (com ao menos 5 questões).</p>'}</div>
+<div class=c><b>Próximas revisões</b>${nx.length?nx.map(r=>`<div class=row><span>${esc(tn(r.topic_id))}</span><small>${dm(r.due_on)}</small></div>`).join(''):'<p class=mu>Nenhuma revisão agendada.</p>'}</div>`}
+const ST=['Não iniciado','Em andamento','Concluído','Revisar'];
+function edital(){let c='';return'<h2>Meu Edital</h2>'+D.subj.map(s=>{let h='';if(s.category!=c){c=s.category;h=`<div class=hd>${esc(c.toUpperCase())}</div>`}const x=sub(s.id);return h+`<details class=c><summary>${esc(s.name)} <small>· ${x.dn}/${x.tot} · ${f1(x.h)}h · ${x.pc===null?'—':x.pc+'%'}</small></summary>${bar(x.dn,x.tot)}${s.topics.map(t=>`<div class=row><span>${t.position}. ${esc(t.name)}${nbadge(t.id)}</span><select onchange="setSt(${t.id},this.value)">${ST.map(v=>`<option${(D.prog[t.id]||ST[0])==v?' selected':''}>${v}</option>`).join('')}</select></div>`).join('')}</details>`}).join('')}
+const setSt=(id,v)=>act(async()=>{const{error}=await sb.from('topic_progress').upsert({topic_id:id,status:v},{onConflict:'user_id,topic_id'});if(error)throw error});
+const setGoal=(p,h,q)=>act(async()=>{const u={};if(h!==null)u.target_hours=+h;if(q!==null)u.target_questions=+q;const{error}=await sb.from('goals').update(u).eq('period',p);if(error)throw error});
+function timer(){
+ const a=active();
+ if(a&&fin)return`<h2>Finalizar estudo</h2><div class=c><p><b>${esc(tn(a.topic_id))}</b><br>Duração: <span id=clk2>${fmt(el(a))}</span></p><label class=mu>Questões resolvidas</label><input id=fq type=number min=0 step=1 value=0 oninput="M.f='';showErr('fm','')"><label class=mu>Acertos</label><input id=fa type=number min=0 step=1 value=0 oninput="M.f='';showErr('fm','')"><label class=mu>Erros</label><input id=fe type=number min=0 step=1 value=0 oninput="M.f='';showErr('fm','')"><label class=mu>Observações</label><textarea id=fo rows=3></textarea>${msgHtml('fm',M.f)}<button class=b onclick="fsave()" ${busy?'disabled':''}>Salvar</button> <button class=b2 onclick="fin=false;render()">Voltar</button></div>`;
+ if(a){const r=a.status=='running';return`<h2>Cronômetro</h2><div class=c><b>${esc(tn(a.topic_id))}</b><div id=clk>${fmt(el(a))}</div><p class=mu style="text-align:center">${r?'Estudando…':'Pausado'}</p><button class="${r?'b2':'b'}" ${busy?'disabled':''} onclick="${r?'tp()':'tc()'}">${r?'Pausar':'Continuar'}</button> <button class=b ${busy?'disabled':''} onclick="tf()">Finalizar estudo</button></div>`}
+ return`<h2>Cronômetro</h2><div class=c>${sel()}<button class=b ${busy?'disabled':''} onclick="ts()">Iniciar estudo</button></div><div class=c><b>Histórico de estudos</b>${done().slice(0,8).map(s=>`<div class=row><span>${esc(tn(s.topic_id))}<br><small>${dm(sday(s))}</small></span><b>${fmt(s.duration_seconds)}</b></div>`).join('')||'<p class=mu>Nenhum estudo registrado.</p>'}</div>`}
+const el=a=>a.accumulated_seconds+(a.status=='running'?(Date.now()-new Date(a.last_resumed_at))/1000:0);
+const ts=()=>act(async()=>{if(active())return;const{error}=await sb.rpc('session_start',{p_topic:curTopic(),p_client:crypto.randomUUID()});if(error)throw error});
+const tp=()=>act(async()=>{const{error}=await sb.rpc('session_pause',{p_id:active().id});if(error)throw error});
+const tc=()=>act(async()=>{const{error}=await sb.rpc('session_resume',{p_id:active().id});if(error)throw error});
+const tf=async()=>{const a=active();if(a&&a.status=='running')await act(async()=>{const{error}=await sb.rpc('session_pause',{p_id:a.id});if(error)throw error});fin=true;render()};
+function fsave(){let v;try{v=checkQ(false)}catch(e){M.f=e.message;showErr('fm',e.message);return}
+ const a=active();if(!a)return;
+ const notes=$('#fo').value||null;
+ act(async()=>{const{error}=await sb.rpc('session_finish',{p_id:a.id,p_notes:notes});if(error)throw error;
+ if(v.q){const r=await sb.from('question_records').insert({topic_id:a.topic_id,session_id:a.id,total:v.q,correct:v.a,wrong:v.e});if(r.error)throw r.error}
+ await afterStudy(a.topic_id);fin=false;go('home')},'f')}
+async function afterStudy(t){
+ if(!D.prog[t]||D.prog[t]==ST[0]){const r=await sb.from('topic_progress').upsert({topic_id:t,status:ST[1]},{onConflict:'user_id,topic_id'});if(r.error)throw r.error}
+ if(!D.rev.some(r=>r.topic_id==t)){const td=bahia(Date.now());const r=await sb.from('revisions').insert([1,7,30].map(n=>({topic_id:t,due_on:addDays(td,n)})));if(r.error)throw r.error}}
+function quest(){return`<h2>Questões</h2><div class=c>${sel()}<label class=mu>Total</label><input id=fq type=number min=1 step=1 inputmode=numeric oninput="M.q='';showErr('qe','')"><label class=mu>Acertos</label><input id=fa type=number min=0 step=1 inputmode=numeric oninput="M.q='';showErr('qe','')"><label class=mu>Erros</label><input id=fe type=number min=0 step=1 inputmode=numeric oninput="M.q='';showErr('qe','')">${msgHtml('qe',M.q)}<button class=b ${busy?'disabled':''} onclick="qsave()">Registrar</button></div><div class=c><b>Registros recentes</b>${[...D.q].sort((a,b)=>a.created_at<b.created_at?1:-1).slice(0,8).map(x=>`<div class=row><span>${esc(tn(x.topic_id))}<br><small>${dm(x.answered_on)} · ${x.correct}/${x.total}</small></span><b>${pct(x.correct,x.total)}%</b></div>`).join('')||'<p class=mu>Nada registrado.</p>'}</div>`}
+function qsave(){let v;try{v=checkQ(true)}catch(e){M.q=e.message;showErr('qe',e.message);return}
+ act(async()=>{const r=await sb.from('question_records').insert({topic_id:curTopic(),total:v.q,correct:v.a,wrong:v.e});if(r.error)throw r.error;await afterStudy(curTopic());M.q='ok:Questões registradas.'},'q')}
+function rev(){const td=bahia(Date.now()),g=(t,f)=>{const l=D.rev.filter(f);return`<div class=c><b>${t} (${l.length})</b>`+l.map(r=>`<div class=row><span>${esc(tn(r.topic_id))}<br><small>${dm(r.due_on)}</small></span>${r.done_at?`<small>${esc(r.performance||'')}</small>`:`<span><button class=b2 onclick="rv('${r.id}',${r.topic_id},'Fácil')">Fácil</button> <button class=b2 onclick="rv('${r.id}',${r.topic_id},'Difícil')">Difícil</button></span>`}</div>`).join('')+'</div>'};
+ return'<h2>Revisões</h2>'+g('Atrasadas',r=>!r.done_at&&r.due_on<td)+g('Hoje',r=>!r.done_at&&r.due_on==td)+g('Próximas',r=>!r.done_at&&r.due_on>td)+g('Concluídas',r=>r.done_at)}
+const rv=(id,t,p)=>act(async()=>{const r=await sb.from('revisions').update({done_at:new Date().toISOString(),performance:p}).eq('id',id);if(r.error)throw r.error;if(p=='Difícil'){const u=await sb.from('topic_progress').upsert({topic_id:t,status:'Revisar'},{onConflict:'user_id,topic_id'});if(u.error)throw u.error}});
+
+const PAL=['#DC2626','#2563EB','#16A34A','#D97706','#7C3AED','#0891B2','#DB2777','#65A30D','#EA580C','#4F46E5','#0D9488','#9333EA'],WD=['Segunda','Terça','Quarta','Quinta','Sexta','Sábado','Domingo'];
+const col=t=>PAL[Math.max(0,D.subj.findIndex(x=>x.id==D.T[t]?.sid))%12],curWs=()=>pw||weekStart(bahia(Date.now())),pdate=p=>addDays(p.week_start,p.weekday-1);
+const pstat=p=>p.completed_at?'ok':pdate(p)<bahia(Date.now())?'late':'pend',preal=id=>Math.round(sum(done().filter(x=>x.plan_id==id),'duration_seconds')/60);
+const addMin=(t,m)=>{const x=+t.slice(0,2)*60+ +t.slice(3,5)+m;return String(x/60|0).padStart(2,'0')+':'+String(x%60).padStart(2,'0')};
+const dayActs=(ws,wd)=>D.plan.filter(p=>p.week_start==ws&&p.weekday==wd&&!p.is_rest_day).sort((a,b)=>a.position-b.position||((a.start_time||'')<(b.start_time||'')?-1:1));
+function planCard(){const td=bahia(Date.now()),ws=weekStart(td),wd=(new Date(td+'T12:00:00Z').getUTCDay()+6)%7+1,t=D.plan.filter(p=>p.week_start==ws&&p.weekday==wd),rest=t.some(p=>p.is_rest_day),a=t.filter(p=>!p.is_rest_day),late=D.plan.filter(p=>!p.is_rest_day&&!p.completed_at&&p.week_start&&pdate(p)<td).length,pl=sum(a,'planned_minutes'),re=a.reduce((x,p)=>x+preal(p.id),0);
+ return`<div class=c><b>Plano de hoje</b>${rest?'<p class=mu>😴 Dia de descanso.</p>':a.length?`<p>${a.filter(p=>p.completed_at).length}/${a.length} concluídas · planejado ${pl} min · realizado no plano ${re} min</p>${bar(re,pl)}`:'<p class=mu>Nenhuma atividade planejada para hoje.</p>'}${late?`<p class=er>${late} atividade(s) atrasada(s)</p>`:''}<button class=b2 onclick="go('plan')">Abrir plano</button></div>`}
+function planV(){
+ const ws=curWs(),all=D.plan.filter(p=>p.week_start==ws),acts=all.filter(p=>!p.is_rest_day),td=bahia(Date.now()),e=pe?D.plan.find(p=>p.id==pe):null,sj=D.subj[ps]||D.subj[0];
+ const pl=sum(acts,'planned_minutes'),re=acts.reduce((x,p)=>x+preal(p.id),0),wk=Math.round(per(ws,addDays(ws,6)).h*60),pend=acts.filter(p=>pstat(p)=='pend').length,late=acts.filter(p=>pstat(p)=='late').length;
+ const days=WD.map((n,i)=>{const dt=addDays(ws,i),rest=all.some(p=>p.is_rest_day&&p.weekday==i+1),l=dayActs(ws,i+1);
+  return`<div class=c style="${dt==td?'border-color:var(--rd)':''}"><b>${n}</b> <small>${dm(dt)}${dt==td?' · hoje':''}</small>${rest?'<p class=mu>😴 Dia de descanso</p>':''}${l.map((p,k)=>{const s=pstat(p);return`<div class=row style="border-left:4px solid ${col(p.topic_id)};padding-left:8px"><span>${esc(tn(p.topic_id))}<br><small>${(p.start_time||'').slice(0,5)}–${(p.end_time||'').slice(0,5)} · plano ${p.planned_minutes} min · real ${preal(p.id)} min · <b class="${s=='ok'?'okm':s=='late'?'er':''}">${s=='ok'?'Concluída':s=='late'?'Atrasada':'Pendente'}</b></small></span><span style="white-space:nowrap"><button class=b2 title="Iniciar estudo" aria-label="Iniciar estudo" onclick="startPlan('${p.id}')">▶</button> <button class=b2 title="${p.completed_at?'Reabrir':'Concluir'}" aria-label="${p.completed_at?'Reabrir':'Concluir'}" onclick="pdone('${p.id}')">${p.completed_at?'↺':'✓'}</button> <button class=b2 title="Editar" aria-label="Editar" onclick="pedit('${p.id}')">✎</button> <button class=b2 title="Subir" aria-label="Subir" onclick="pmove('${p.id}',-1)" ${k==0?'disabled':''}>↑</button> <button class=b2 title="Descer" aria-label="Descer" onclick="pmove('${p.id}',1)" ${k==l.length-1?'disabled':''}>↓</button> <button class=b2 title="Excluir" aria-label="Excluir" onclick="pdel('${p.id}')">🗑</button></span></div>`}).join('')||(rest?'':'<p class=mu>Sem atividades.</p>')}<button class=b2 onclick="restDay(${i+1})">${rest?'Remover descanso':'Marcar descanso'}</button></div>`}).join('');
+ const copy=!all.length&&D.plan.some(p=>p.week_start==addDays(ws,-7));
+ return`<h2>Plano de Estudos</h2><div class=c><button class=b2 aria-label="Semana anterior" onclick="pweek(-1)">◀</button> <b>${dm(ws)} a ${dm(addDays(ws,6))}</b> <button class=b2 aria-label="Próxima semana" onclick="pweek(1)">▶</button> <button class=b2 onclick="pweek(0)">Hoje</button>${copy?' <button class=b2 onclick="pcopy()">Copiar semana anterior</button>':''}
+<div class=g style="margin:10px 0 0"><div><div class=k>${pl}</div><small>min planejados</small></div><div><div class=k>${re}</div><small>min realizados no plano</small></div><div><div class=k>${wk}</div><small>min estudados na semana (total)</small></div><div><div class=k>${pend} / ${late}</div><small>pendentes / atrasadas</small></div></div></div>
+<div class=c><b>${e?'Editar atividade':'Nova atividade'}</b><label class=mu>Dia</label><select onchange="pdy=+this.value">${WD.map((n,i)=>`<option value=${i+1}${i+1==pdy?' selected':''}>${n} ${dm(addDays(ws,i))}</option>`).join('')}</select><label class=mu>Matéria</label><select onchange="ps=+this.value;pt=0;render()">${D.subj.map((x,i)=>`<option value=${i}${i==ps?' selected':''}>${esc(x.name)}</option>`).join('')}</select><label class=mu>Assunto</label><select onchange="pt=+this.value">${sj.topics.map((t,i)=>`<option value=${i}${i==pt?' selected':''}>${esc(short(t.name))}</option>`).join('')}</select><label class=mu>Horário de início</label><input id=pst type=time value="${e?(e.start_time||'').slice(0,5):''}" oninput="M.p='';showErr('pm','')"><label class=mu>Duração planejada (minutos)</label><input id=pdu type=number min=5 max=600 step=5 value="${e?e.planned_minutes:''}" inputmode=numeric oninput="M.p='';showErr('pm','')">${msgHtml('pm',M.p)}<button class=b onclick="psave()">${e?'Salvar alterações':'Adicionar'}</button>${e?' <button class=b2 onclick="pcancel()">Cancelar</button>':''}</div><div class=g style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">${days}</div>`}
+function pweek(n){pw=n==0?null:addDays(curWs(),7*n);pe=null;M.p='';render(true)}
+function pedit(id){const p=D.plan.find(x=>x.id==id);pe=id;pdy=p.weekday;ps=Math.max(0,D.subj.findIndex(x=>x.id==D.T[p.topic_id]?.sid));pt=Math.max(0,D.subj[ps].topics.findIndex(t=>t.id==p.topic_id));M.p='';render(true)}
+function pcancel(){pe=null;M.p='';render(true)}
+function psave(){const st=$('#pst').value||'',du=($('#pdu').value||'').trim();let err='';
+ if(!st)err='Informe o horário de início.';else if(!/^\d+$/.test(du)||+du<5||+du>600)err='Informe a duração em minutos (número inteiro entre 5 e 600).';else if(+st.slice(0,2)*60+ +st.slice(3,5)+ +du>1439)err='A atividade passaria da meia-noite; reduza a duração ou antecipe o início.';
+ if(err){M.p=err;showErr('pm',err);return}
+ const ws=curWs(),d=+du,row={weekday:pdy,topic_id:D.subj[ps].topics[pt].id,start_time:st,end_time:addMin(st,d),planned_minutes:d},old=pe?D.plan.find(x=>x.id==pe):null;
+ act(async()=>{if(old){const r=await sb.from('study_plans').update(row).eq('id',old.id);if(r.error)throw r.error}else{const pos=1+Math.max(-1,...D.plan.filter(x=>x.week_start==ws&&x.weekday==pdy).map(x=>x.position));const r=await sb.from('study_plans').insert({...row,week_start:ws,position:pos});if(r.error)throw r.error}pe=null;M.p='ok:Atividade salva.'},'p')}
+const pdone=id=>{const p=D.plan.find(x=>x.id==id);act(async()=>{const r=await sb.from('study_plans').update({completed_at:p.completed_at?null:new Date().toISOString()}).eq('id',id);if(r.error)throw r.error},'p')};
+const pdel=id=>{if(!confirm('Excluir esta atividade do plano? O tempo já estudado continua registrado.'))return;act(async()=>{const r=await sb.from('study_plans').delete().eq('id',id);if(r.error)throw r.error;if(pe==id)pe=null},'p')};
+const pmove=(id,dir)=>{const p=D.plan.find(x=>x.id==id),l=dayActs(p.week_start,p.weekday),i=l.findIndex(x=>x.id==id),j=i+dir;if(j<0||j>=l.length)return;[l[i],l[j]]=[l[j],l[i]];act(async()=>{for(const[k,x]of l.entries()){const r=await sb.from('study_plans').update({position:k}).eq('id',x.id);if(r.error)throw r.error}},'p')};
+const restDay=wd=>{const ws=curWs(),r0=D.plan.filter(p=>p.week_start==ws&&p.weekday==wd&&p.is_rest_day);if(!r0.length&&dayActs(ws,wd).length){M.p='Remova ou mova as atividades deste dia antes de marcá-lo como descanso.';render();return}
+ act(async()=>{const r=r0.length?await sb.from('study_plans').delete().eq('id',r0[0].id):await sb.from('study_plans').insert({week_start:ws,weekday:wd,is_rest_day:true});if(r.error)throw r.error},'p')};
+const pcopy=()=>{const ws=curWs(),src=D.plan.filter(p=>p.week_start==addDays(ws,-7));act(async()=>{const r=await sb.from('study_plans').insert(src.map(p=>({week_start:ws,weekday:p.weekday,topic_id:p.topic_id,start_time:p.start_time,end_time:p.end_time,planned_minutes:p.planned_minutes,position:p.position,is_rest_day:p.is_rest_day})));if(r.error)throw r.error;M.p='ok:Semana copiada. Revise horários e assuntos.'},'p')};
+async function startPlan(id){if(active()){M.p='Já existe um estudo em andamento. Finalize-o antes de iniciar outro.';render();return}
+ const p=D.plan.find(x=>x.id==id);await act(async()=>{const{data,error}=await sb.rpc('session_start',{p_topic:p.topic_id,p_client:crypto.randomUUID()});if(error)throw error;const u=await sb.from('study_sessions').update({plan_id:p.id}).eq('id',data.id);if(u.error)throw u.error},'p');if(!M.p)go('timer')}
+
+const NK={nota:'Nota',duvida:'Dúvida',importante:'Ponto importante'},NO={upd:'Mais recentes (atualização)',cre:'Mais recentes (criação)',tit:'Título (A–Z)'};
+const nbadge=t=>{const n=D.notes.filter(x=>x.topic_id==t).length;return n?` <small>· 📝 ${n}</small>`:''};
+const dtm=s=>new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Bahia',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).format(new Date(s));
+function notesCard(){const n=D.notes,fav=n.filter(x=>x.is_favorite).length,du=n.filter(x=>x.kind=='duvida').length;
+ return`<div class=c><b>Anotações</b>${n.length?`<p>${n.length} anotação(ões) · ${fav} favorita(s) · ${du} dúvida(s) registrada(s)</p><small>Última: ${esc(n[0].title)} (${esc(tn(n[0].topic_id))})</small>`:'<p class=mu>Nenhuma anotação ainda.</p>'}<br><button class=b2 onclick="go('notes')">Abrir anotações</button></div>`}
+const nfilter=()=>{const q=nq.trim().toLowerCase(),f={upd:(a,b)=>a.updated_at<b.updated_at?1:-1,cre:(a,b)=>a.created_at<b.created_at?1:-1,tit:(a,b)=>a.title.localeCompare(b.title,'pt-BR')}[nord];return D.notes.filter(x=>(!nf||x.kind==nf)&&(!nfav||x.is_favorite)&&(!q||(x.title+' '+x.body+' '+tn(x.topic_id)).toLowerCase().includes(q))).sort(f)};
+const nlist=()=>{const l=nfilter();return l.length?l.map(x=>`<div class=c><div class=row style="border-top:0;padding-top:0"><span><b>${esc(x.title)}</b><br><small>${NK[x.kind]} · ${esc(tn(x.topic_id))} · atualizada ${dtm(x.updated_at)} · criada ${dtm(x.created_at)}</small></span><span style="white-space:nowrap"><button class=b2 title="${x.is_favorite?'Remover dos favoritos':'Favoritar'}" aria-label="${x.is_favorite?'Remover dos favoritos':'Favoritar'}" onclick="nfavT('${x.id}')">${x.is_favorite?'★':'☆'}</button> <button class=b2 title="Editar" aria-label="Editar" onclick="nedit('${x.id}')">✎</button> <button class=b2 title="Excluir" aria-label="Excluir" onclick="ndel('${x.id}')">🗑</button></span></div><div style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(x.body)}</div></div>`).join(''):'<p class=mu>Nenhuma anotação encontrada.</p>'};
+function notesV(){const e=ne?D.notes.find(x=>x.id==ne):null,sj=D.subj[ns]||D.subj[0],op=(o,v)=>Object.entries(o).map(([k,t])=>`<option value="${k}"${k==v?' selected':''}>${t}</option>`).join('');
+ return`<h2>Minhas Anotações</h2><div class=c><b>${e?'Editar anotação':'Nova anotação'}</b><label class=mu>Matéria</label><select onchange="ns=+this.value;nt=0;render()">${D.subj.map((x,i)=>`<option value=${i}${i==ns?' selected':''}>${esc(x.name)}</option>`).join('')}</select><label class=mu>Assunto do edital</label><select onchange="nt=+this.value">${sj.topics.map((t,i)=>`<option value=${i}${i==nt?' selected':''}>${esc(short(t.name))}</option>`).join('')}</select><label class=mu>Tipo</label><select onchange="nk=this.value">${op(NK,nk)}</select><label class=mu>Título</label><input id=nti maxlength=200 value="${e?esc(e.title):''}" oninput="M.n='';showErr('nm','')"><label class=mu>Texto</label><textarea id=nbd rows=6 maxlength=20000 oninput="M.n='';showErr('nm','')">${e?esc(e.body):''}</textarea>${msgHtml('nm',M.n)}<button class=b onclick="nsave()">${e?'Salvar alterações':'Salvar anotação'}</button>${e?' <button class=b2 onclick="ncancel()">Cancelar</button>':''}</div>
+<div class=c><input id=nsr type=search placeholder="Pesquisar por título, matéria, assunto ou conteúdo" value="${esc(nq)}" oninput="nq=this.value;nsearch()"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><select style="width:auto;margin:0" aria-label="Filtrar por tipo" onchange="nf=this.value;nsearch()"><option value="">Todos os tipos</option>${op(NK,nf)}</select><select style="width:auto;margin:0" aria-label="Ordenar" onchange="nord=this.value;nsearch()">${op(NO,nord)}</select><label><input type=checkbox ${nfav?'checked':''} onchange="nfav=this.checked;nsearch()"> Só favoritas</label></div></div><div id=nlist>${nlist()}</div>`}
+const nsearch=()=>{const x=$('#nlist');if(x)x.innerHTML=nlist()};
+function nedit(id){const x=D.notes.find(n=>n.id==id);ne=id;nk=x.kind;ns=Math.max(0,D.subj.findIndex(s=>s.id==D.T[x.topic_id]?.sid));nt=Math.max(0,D.subj[ns].topics.findIndex(t=>t.id==x.topic_id));M.n='';render(true);window.scrollTo(0,0)}
+function ncancel(){ne=null;M.n='';render(true)}
+function nsave(){const ti=($('#nti').value||'').trim(),bd=$('#nbd').value||'';let err='';
+ if(!ti)err='Informe o título da anotação.';else if(ti.length>200)err='O título pode ter no máximo 200 caracteres.';else if(bd.length>20000)err='O texto pode ter no máximo 20.000 caracteres.';
+ if(err){M.n=err;showErr('nm',err);return}
+ const row={topic_id:D.subj[ns].topics[nt].id,title:ti,body:bd,kind:nk},id=ne;
+ act(async()=>{const r=id?await sb.from('notes').update(row).eq('id',id):await sb.from('notes').insert(row);if(r.error)throw r.error;ne=null;M.n='ok:Anotação salva.'},'n')}
+const nfavT=id=>{const x=D.notes.find(n=>n.id==id);act(async()=>{const r=await sb.from('notes').update({is_favorite:!x.is_favorite}).eq('id',id);if(r.error)throw r.error},'n')};
+const ndel=id=>{if(!confirm('Excluir esta anotação? Essa ação não pode ser desfeita.'))return;act(async()=>{const r=await sb.from('notes').delete().eq('id',id);if(r.error)throw r.error;if(ne==id)ne=null},'n')};
+const go=t=>{fin=false;const h='#/'+RS[t];if(location.hash==h){tab=t;render()}else location.hash=h};
+addEventListener('hashchange',()=>{if(!user)return;applyRoute();fin=false;render()});
+const V={home,edital,plan:planV,timer,quest,rev,notes:notesV};
+function render(wipe){
+ const r=$('#root');const snap=(!wipe&&lastTab===tab&&user&&D)?SNAP.map(i=>[i,$('#'+i)?.value]):[];
+ if(!user||mode=='recover'){lastTab=null;document.body.className='';r.innerHTML=authView();return}
+ document.body.className='app';
+ if(!D){lastTab=null;r.innerHTML=`<main><p class=mu>${M.app?'<span class=er>'+esc(M.app)+'</span>':'Carregando…'}</p></main>`;return}
+ const T=[['home','Painel'],['edital','Edital'],['plan','Plano'],['timer','Cronômetro'],['quest','Questões'],['rev','Revisões'],['notes','Notas']];
+ r.innerHTML=`<nav><b>PMBA STUDY</b>${T.map(([k,n])=>`<button class="${tab==k?'on':''}" onclick="go('${k}')">${n}</button>`).join('')}<button onclick="logout()">Sair</button></nav><main>${M.app?`<p class=er>${esc(M.app)}</p>`:''}${V[tab]()}</main>`;
+ snap.forEach(([i,v])=>{const x=$('#'+i);if(x&&v!=null)x.value=v});lastTab=tab;
+}
+setInterval(()=>{const a=D&&active();if(!a)return;const c=$('#clk')||$('#clk2');if(c&&a.status=='running'||c&&c.id=='clk2')c.textContent=fmt(el(a))},500);
+sb.auth.getSession().then(({data})=>{user=data.session?.user||null;boot(false)});
+</script></body></html>
